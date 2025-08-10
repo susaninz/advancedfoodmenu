@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивное недельное меню</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --brand-primary: #007bff;
+            --brand-primary-dark: #0056b3;
+            --accent-green: #8B9467;
+            --accent-green-dark: #7a8359;
+            --surface: #ffffff;
+            --bg: #f5f5f5;
+            --text: #2c3e50;
+            --muted: #666;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .controls {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .person-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .person-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--brand-primary);
+            background: white;
+            color: var(--brand-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .person-btn.active {
+            background: var(--brand-primary);
+            color: white;
+        }
+
+        .person-btn:focus-visible {
+            outline: 3px solid rgba(0, 123, 255, 0.35);
+            outline-offset: 2px;
+        }
+
+        .calorie-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow: auto;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        th {
+            background: var(--accent-green);
+            color: white;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid var(--accent-green-dark);
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }
+
+        td {
+            padding: 12px 8px;
+            border: 1px solid #ddd;
+            vertical-align: top;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        thead th:first-child,
+        tbody td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            background: #fff;
+        }
+
+        td:hover:not(.meal-row):not(.day-total) {
+            background-color: #f8f9fa;
+        }
+
+        .meal-row {
+            background: var(--accent-green);
+            color: white;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        tbody tr.meal-row td:first-child {
+            background: var(--accent-green);
+            color: #fff;
+            z-index: 4;
+        }
+
+        .dish-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .ingredients {
+            font-size: 11px;
+            color: #666;
+            margin: 3px 0;
+            line-height: 1.3;
+        }
+
+        .calories {
+            background: #e8f4f8;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #2980b9;
+            font-size: 11px;
+            display: inline-block;
+            margin: 2px 0;
+        }
+
+        .macros {
+            font-size: 10px;
+            color: #7f8c8d;
+            margin: 2px 0;
+        }
+
+        .freeze-icon {
+            color: #3498db;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .buy-list {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 4px 6px;
+            margin: 3px 0;
+            font-size: 10px;
+            border-radius: 2px;
+        }
+
+        .portion-info {
+            position: static;
+            display: inline-block;
+            background: rgba(0, 0, 0, 0.06);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        .sonya {
+            display: inline;
+        }
+
+        .vanya {
+            display: inline;
+        }
+
+        /* Person lines to avoid overlap */
+        .person-lines {
+            margin-top: 4px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2px;
+        }
+
+        .person-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .person-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #fff;
+            background: #6c757d;
+            border-radius: 10px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .person-line.sonya .person-tag {
+            background: #4CAF50;
+        }
+
+        .person-line.vanya .person-tag {
+            background: #007bff;
+        }
+
+        .total-line {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .day-total {
+            background: #d4edda;
+            font-weight: 600;
+            text-align: center;
+            color: #155724;
+        }
+
+        .editing-section,
+        .shopping-section,
+        .export-section {
+            margin: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .edit-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .edit-controls select,
+        .edit-controls button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .btn {
+            background: var(--brand-primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--brand-primary-dark);
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        #editForm {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-top: 15px;
+        }
+
+        #editForm input,
+        #editForm textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        /* Do NOT stretch checkboxes to full width */
+        #editForm input[type="checkbox"] {
+            width: auto;
+            height: auto;
+            padding: 0;
+            margin: 0;
+            border: none;
+        }
+
+        #editForm .checkbox-label {
+            cursor: pointer;
+            width: auto;
+        }
+
+        #editForm .checkbox-row {
+            justify-content: flex-start;
+            gap: 10px;
+        }
+
+        #editForm textarea {
+            height: 60px;
+            resize: vertical;
+        }
+
+        /* form grid enhancements */
+        #editForm .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(240px, 1fr));
+            gap: 12px 16px;
+        }
+
+        #editForm .form-grid .full-row {
+            grid-column: 1 / -1;
+        }
+
+        #editForm .field-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            display: inline-block;
+        }
+
+        #editForm .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 0;
+        }
+
+        .shopping-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .shopping-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #ffc107;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .shopping-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .legend {
+            padding: 15px 20px;
+            background: #e9ecef;
+            font-size: 12px;
+            color: #495057;
+        }
+
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 5px;
+        }
+
+        .editable-cell {
+            border: 2px solid #007bff !important;
+            background-color: #e3f2fd !important;
+        }
+
+        .homemade-icon {
+            color: #e67e22;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        .cooking-time {
+            background: #fff3cd;
+            color: #856404;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin: 2px 0;
+            display: inline-block;
+        }
+
+        .recipe-btn {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin: 2px 0;
+            cursor: pointer;
+            display: inline-block;
+            transition: background-color 0.2s;
+        }
+
+        .recipe-btn:hover {
+            background: #bee5eb;
+        }
+
+        .recipe-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .recipe-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .recipe-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .homemade-dish {
+            border-left: 4px solid #e67e22 !important;
+        }
+
+        .ready-made-dish {
+            border-left: 4px solid #17a2b8 !important;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 8px;
+            }
+
+            table {
+                font-size: 11px;
+            }
+
+            th,
+            td {
+                padding: 6px 4px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            #editForm .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Print adjustments */
+        @media print {
+
+            .controls,
+            .editing-section,
+            .shopping-section,
+            .export-section,
+            .legend {
+                display: none !important;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+
+            th,
+            td {
+                border-color: #000;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Интерактивное недельное меню</h1>
+            <p>Планирование питания для Сони и Вани с возможностью редактирования</p>
+        </div>
+
+        <div class="controls">
+            <div class="calorie-info">
+                <span class="sonya">Соня: Завтрак ~400 ккал | Обед ~500 ккал | Ужин ~450 ккал</span>
+                <span class="vanya" style="margin-left: 16px;">Ваня: Завтрак ~500 ккал | Обед ~650 ккал | Ужин ~550
+                    ккал</span>
+            </div>
+        </div>
+
+        <div class="table-wrap" role="region" aria-label="Недельное меню" tabindex="0">
+            <table>
+                <thead>
+                    <tr>
+                        <th width="12%">Время/День</th>
+                        <th width="12.5%">ПН</th>
+                        <th width="12.5%">ВТ</th>
+                        <th width="12.5%">СР</th>
+                        <th width="12.5%">ЧТ</th>
+                        <th width="12.5%">ПТ</th>
+                        <th width="12.5%">СБ</th>
+                        <th width="12.5%">ВС</th>
+                    </tr>
+                </thead>
+                <tbody id="menuTable">
+                    <!-- Таблица будет заполнена JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="editing-section">
+            <h3>Редактирование меню</h3>
+            <p><strong>Инструкция:</strong> Нажмите на любую ячейку с блюдом, чтобы отредактировать её</p>
+
+            <div id="editForm" style="display: none;">
+                <h4>Редактирование блюда</h4>
+                <div class="form-grid">
+                    <div class="full-row">
+                        <label class="field-label" for="dishName">Название блюда</label>
+                        <input type="text" id="dishName" placeholder="Например: Тёплый салат с киноа">
+                    </div>
+
+                    <div class="checkbox-row full-row">
+                        <input type="checkbox" id="homemadeCheck" onchange="toggleHomemadeFields()"
+                            aria-label="Готовим сами">
+                        <label class="checkbox-label" for="homemadeCheck">Готовим сами 👩‍🍳</label>
+                    </div>
+
+                    <div id="homemadeFields" class="full-row" style="display: none;">
+                        <label class="field-label" for="ingredients">Ингредиенты</label>
+                        <textarea id="ingredients" placeholder="Ингредиенты (только для домашних блюд)"></textarea>
+                        <label class="field-label" for="cookingTime">Время готовки</label>
+                        <input type="text" id="cookingTime" placeholder="Например: 30 мин">
+                        <label class="field-label" for="recipe">Рецепт</label>
+                        <textarea id="recipe" placeholder="Рецепт приготовления" style="height: 100px;"></textarea>
+                    </div>
+
+                    <div id="readyMadeFields" class="full-row">
+                        <label class="field-label" for="buyList">Что купить</label>
+                        <input type="text" id="buyList" placeholder="Например: Лосось с/с, творожный сыр">
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="freezeNeeded" aria-label="Нужна заморозка">
+                            <label class="checkbox-label" for="freezeNeeded">Нужна заморозка ❄️</label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="field-label" for="caloriesSonya">Калории для Сони</label>
+                        <input type="number" id="caloriesSonya" placeholder="Например: 400">
+                    </div>
+                    <div>
+                        <label class="field-label" for="caloriesVanya">Калории для Вани</label>
+                        <input type="number" id="caloriesVanya" placeholder="Например: 500">
+                    </div>
+
+                    <div>
+                        <label class="field-label" for="macrosSonya">БЖУ для Сони</label>
+                        <input type="text" id="macrosSonya" placeholder="Б:Xг Ж:Yг У:Zг">
+                    </div>
+                    <div>
+                        <label class="field-label" for="macrosVanya">БЖУ для Вани</label>
+                        <input type="text" id="macrosVanya" placeholder="Б:Xг Ж:Yг У:Zг">
+                    </div>
+
+                    <div>
+                        <label class="field-label" for="portionSonya">Порция для Сони</label>
+                        <input type="text" id="portionSonya" placeholder="Например: 300г">
+                    </div>
+                    <div>
+                        <label class="field-label" for="portionVanya">Порция для Вани</label>
+                        <input type="text" id="portionVanya" placeholder="Например: 380г">
+                    </div>
+
+                    <div class="full-row" style="margin-top: 6px;">
+                        <button id="saveBtn" onclick="saveMeal()" class="btn btn-success" disabled>Сохранить</button>
+                        <button onclick="cancelEdit()" class="btn btn-secondary" type="button">Отмена</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="shopping-section">
+            <h3>Список покупок</h3>
+            <div id="shoppingList" class="shopping-list">
+                <!-- Будет заполнен автоматически -->
+            </div>
+            <div class="shopping-controls">
+                <button class="btn btn-secondary" type="button" onclick="shoppingSelectAll()">Выбрать все</button>
+                <button class="btn btn-secondary" type="button" onclick="shoppingClearChecked()">Удалить
+                    отмеченные</button>
+                <button class="btn btn-secondary" type="button" onclick="shoppingCopyToClipboard()">Скопировать</button>
+            </div>
+            <button onclick="generateShoppingList()" class="btn btn-info">Обновить список покупок</button>
+        </div>
+
+        <div class="export-section">
+            <h3>Экспорт данных</h3>
+            <button onclick="exportToCSV()" class="btn btn-info">Скачать CSV</button>
+            <button onclick="exportToJSON()" class="btn btn-info">Скачать JSON</button>
+            <button onclick="printMenu()" class="btn btn-info">Печать</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><strong>❄️</strong> - Нужно разморозить</div>
+            <div class="legend-item"><strong>С:</strong> - Соня</div>
+            <div class="legend-item"><strong>В:</strong> - Ваня</div>
+            <div class="legend-item"><strong>Кликните</strong> - на ячейку для редактирования</div>
+        </div>
+    </div>
+
+    <script>
+        // Данные меню
+        let menuData = {
+            breakfast: [
+                {
+                    name: "Омлет с креветками + помидоры + красный перец",
+                    ingredients: "3 яйца, 100г креветок, 1 помидор, 1/2 красного перца, масло",
+                    caloriesSonya: 385,
+                    caloriesVanya: 480,
+                    macrosSonya: "Б:28г Ж:25г У:12г",
+                    macrosVanya: "Б:35г Ж:30г У:15г",
+                    portionSonya: "300г",
+                    portionVanya: "380г",
+                    buyList: "Креветки замороженные",
+                    freeze: true
+                },
+                {
+                    name: "Каша овсяная на молоке с фруктами и орехами + семена чиа",
+                    ingredients: "60г овсянки, 200мл молока 2.5%, 1 банан, 20г грецких орехов, 1 ч.л. чиа",
+                    caloriesSonya: 420,
+                    caloriesVanya: 520,
+                    macrosSonya: "Б:15г Ж:18г У:52г",
+                    macrosVanya: "Б:18г Ж:22г У:65г",
+                    portionSonya: "280г",
+                    portionVanya: "350г",
+                    buyList: "Семена чиа, грецкие орехи",
+                    freeze: false
+                },
+                {
+                    name: "Оладьи из кабачков + зелень + авокадо + греческий йогурт",
+                    ingredients: "200г кабачков, 1 яйцо, 2 ст.л. муки, 1/2 авокадо, 100г греч. йогурта, укроп",
+                    caloriesSonya: 395,
+                    caloriesVanya: 490,
+                    macrosSonya: "Б:18г Ж:24г У:30г",
+                    macrosVanya: "Б:22г Ж:28г У:38г",
+                    portionSonya: "320г",
+                    portionVanya: "400г",
+                    buyList: "Кабачки, греческий йогурт",
+                    freeze: false
+                },
+                {
+                    name: "Лосось на хлебе с творожным сыром, шпинатом, авокадо",
+                    ingredients: "100г лосося с/с, 2 кусочка цз хлеба, 50г творожного сыра, шпинат, 1/2 авокадо",
+                    caloriesSonya: 410,
+                    caloriesVanya: 510,
+                    macrosSonya: "Б:28г Ж:22г У:28г",
+                    macrosVanya: "Б:35г Ж:26г У:35г",
+                    portionSonya: "300г",
+                    portionVanya: "380г",
+                    buyList: "Лосось с/с, творожный сыр, шпинат",
+                    freeze: false
+                },
+                {
+                    name: "Омлет со слабосоленой форелью + зелень + хлеб + перец",
+                    ingredients: "3 яйца, 80г форели с/с, 2 кусочка цз хлеба, зелень, 1/2 красного перца",
+                    caloriesSonya: 400,
+                    caloriesVanya: 500,
+                    macrosSonya: "Б:32г Ж:22г У:25г",
+                    macrosVanya: "Б:40г Ж:26г У:30г",
+                    portionSonya: "310г",
+                    portionVanya: "390г",
+                    buyList: "Форель с/с",
+                    freeze: false
+                },
+                {
+                    name: "Ролл с лососем: творожный сыр, лосось, зелень, огурец, авокадо",
+                    ingredients: "1 лаваш, 100г лосося с/с, 60г творожного сыра, огурец, авокадо, зелень",
+                    caloriesSonya: 415,
+                    caloriesVanya: 515,
+                    macrosSonya: "Б:25г Ж:24г У:28г",
+                    macrosVanya: "Б:31г Ж:28г У:35г",
+                    portionSonya: "320г",
+                    portionVanya: "400г",
+                    buyList: "Лаваш тонкий",
+                    freeze: false
+                },
+                {
+                    name: "Оладьи из кабачков + зелень + авокадо + греческий йогурт",
+                    ingredients: "200г кабачков, 1 яйцо, 2 ст.л. муки, 1/2 авокадо, 100г греч. йогурта, укроп",
+                    caloriesSonya: 395,
+                    caloriesVanya: 490,
+                    macrosSonya: "Б:18г Ж:24г У:30г",
+                    macrosVanya: "Б:22г Ж:28г У:38г",
+                    portionSonya: "320г",
+                    portionVanya: "400г",
+                    buyList: "",
+                    freeze: false
+                }
+            ],
+            lunch: [
+                {
+                    name: "Пельмени с супом",
+                    ingredients: "150г пельменей, овощной бульон, зелень, сметана",
+                    caloriesSonya: 485,
+                    caloriesVanya: 635,
+                    macrosSonya: "Б:18г Ж:22г У:55г",
+                    macrosVanya: "Б:24г Ж:28г У:72г",
+                    portionSonya: "350г",
+                    portionVanya: "450г",
+                    buyList: "Пельмени замороженные",
+                    freeze: true
+                },
+                {
+                    name: "Финская уха с цельнозерновым хлебом",
+                    ingredients: "200г лосося, картофель, морковь, лук, сливки 10%, хлеб цз",
+                    caloriesSonya: 520,
+                    caloriesVanya: 680,
+                    macrosSonya: "Б:28г Ж:24г У:48г",
+                    macrosVanya: "Б:36г Ж:30г У:62г",
+                    portionSonya: "400г",
+                    portionVanya: "520г",
+                    buyList: "Лосось свежий, сливки 10%",
+                    freeze: false
+                },
+                {
+                    name: "Кесадилья с греческим йогуртом",
+                    ingredients: "1 тортилья, 100г курицы, 50г сыра, болгарский перец, йогурт 150г",
+                    caloriesSonya: 495,
+                    caloriesVanya: 645,
+                    macrosSonya: "Б:32г Ж:22г У:42г",
+                    macrosVanya: "Б:42г Ж:28г У:52г",
+                    portionSonya: "380г",
+                    portionVanya: "480г",
+                    buyList: "Тортилья, куриная грудка",
+                    freeze: false
+                },
+                {
+                    name: "Запеченые ножки с грекой + морковь + тушеная броколли",
+                    ingredients: "200г куриных ножек, 80г гречки, морковь, 150г брокколи, масло",
+                    caloriesSonya: 510,
+                    caloriesVanya: 670,
+                    macrosSonya: "Б:35г Ж:18г У:52г",
+                    macrosVanya: "Б:46г Ж:24г У:65г",
+                    portionSonya: "430г",
+                    portionVanya: "550г",
+                    buyList: "Куриные ножки, брокколи замороженная",
+                    freeze: true
+                },
+                {
+                    name: "Гречневая лапша с креветками + яйцо + морковь + кунжутный соус",
+                    ingredients: "80г гречневой лапши, 150г креветок, 1 яйцо, морковь, кунжутное масло, соевый соус",
+                    caloriesSonya: 515,
+                    caloriesVanya: 675,
+                    macrosSonya: "Б:32г Ж:18г У:58г",
+                    macrosVanya: "Б:42г Ж:24г У:72г",
+                    portionSonya: "420г",
+                    portionVanya: "540г",
+                    buyList: "Гречневая лапша, креветки тигровые, кунжутное масло",
+                    freeze: true
+                },
+                {
+                    name: "Кесадилья с греческим йогуртом",
+                    ingredients: "1 тортилья, 100г курицы, 50г сыра, болгарский перец, йогурт 150г",
+                    caloriesSonya: 495,
+                    caloriesVanya: 645,
+                    macrosSonya: "Б:32г Ж:22г У:42г",
+                    macrosVanya: "Б:42г Ж:28г У:52г",
+                    portionSonya: "380г",
+                    portionVanya: "480г",
+                    buyList: "",
+                    freeze: false
+                },
+                {
+                    name: "Стейки форели со стручковой фасолью",
+                    ingredients: "200г форели, 200г стручковой фасоли, масло оливковое, специи",
+                    caloriesSonya: 485,
+                    caloriesVanya: 635,
+                    macrosSonya: "Б:38г Ж:28г У:18г",
+                    macrosVanya: "Б:50г Ж:35г У:22г",
+                    portionSonya: "400г",
+                    portionVanya: "520г",
+                    buyList: "Стейки форели, стручковая фасоль замороженная",
+                    freeze: true
+                }
+            ],
+            dinner: [
+                {
+                    name: "Тёплый салат со свёклой, киноа яйцами и козьим сыром камамбер",
+                    ingredients: "100г свеклы вареной, 60г киноа, 1 яйцо, 40г козьего сыра, зелень, масло",
+                    caloriesSonya: 445,
+                    caloriesVanya: 545,
+                    macrosSonya: "Б:18г Ж:22г У:48г",
+                    macrosVanya: "Б:23г Ж:28г У:58г",
+                    portionSonya: "350г",
+                    portionVanya: "430г",
+                    buyList: "Киноа, козий сыр камамбер",
+                    freeze: false
+                },
+                {
+                    name: "Не дома",
+                    ingredients: "-",
+                    caloriesSonya: 0,
+                    caloriesVanya: 0,
+                    macrosSonya: "-",
+                    macrosVanya: "-",
+                    portionSonya: "-",
+                    portionVanya: "-",
+                    buyList: "",
+                    freeze: false
+                },
+                {
+                    name: "Ножки курицы и батат запеченный",
+                    ingredients: "200г куриных ножек, 200г батата, масло, специи",
+                    caloriesSonya: 460,
+                    caloriesVanya: 560,
+                    macrosSonya: "Б:28г Ж:18г У:52г",
+                    macrosVanya: "Б:35г Ж:22г У:62г",
+                    portionSonya: "400г",
+                    portionVanya: "480г",
+                    buyList: "Батат",
+                    freeze: false
+                },
+                {
+                    name: "Стейк из вырезки/рибай с помидорами, спаржей",
+                    ingredients: "180г говяжьего стейка, 200г спаржи, 150г помидоров черри, масло",
+                    caloriesSonya: 435,
+                    caloriesVanya: 535,
+                    macrosSonya: "Б:35г Ж:24г У:18г",
+                    macrosVanya: "Б:43г Ж:30г У:22г",
+                    portionSonya: "380г",
+                    portionVanya: "460г",
+                    buyList: "Стейк говяжий, спаржа замороженная",
+                    freeze: true
+                },
+                {
+                    name: "Тёплый салат со свёклой, киноа куриными яйцами и козьим сыром",
+                    ingredients: "100г свеклы вареной, 60г киноа, 1 яйцо, 40г козьего сыра, зелень, масло",
+                    caloriesSonya: 445,
+                    caloriesVanya: 545,
+                    macrosSonya: "Б:18г Ж:22г У:48г",
+                    macrosVanya: "Б:23г Ж:28г У:58г",
+                    portionSonya: "350г",
+                    portionVanya: "430г",
+                    buyList: "",
+                    freeze: false
+                },
+                {
+                    name: "Слабосоленая форель на хлебе с творожным сыром, яйцом и стручковой фасолью",
+                    ingredients: "100г форели с/с, 2 кусочка хлеба, 1 яйцо, 50г творожного сыра, 150г стручковой фасоли",
+                    caloriesSonya: 455,
+                    caloriesVanya: 555,
+                    macrosSonya: "Б:35г Ж:22г У:28г",
+                    macrosVanya: "Б:43г Ж:28г У:35г",
+                    portionSonya: "400г",
+                    portionVanya: "480г",
+                    buyList: "",
+                    freeze: false
+                },
+                {
+                    name: "",
+                    ingredients: "",
+                    caloriesSonya: 0,
+                    caloriesVanya: 0,
+                    macrosSonya: "",
+                    macrosVanya: "",
+                    portionSonya: "",
+                    portionVanya: "",
+                    buyList: "",
+                    freeze: false
+                }
+            ]
+        };
+
+        const days = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+        const meals = ['breakfast', 'lunch', 'dinner'];
+        const mealNames = ['ЗАВТРАК', 'ОБЕД', 'УЖИН'];
+
+        let currentEditDay = null;
+        let currentEditMeal = null;
+
+        function togglePerson() {
+            // Больше не используем переключение персон. Оставлено как no-op для совместимости.
+        }
+
+        function renderTable() {
+            const tableBody = document.getElementById('menuTable');
+            let html = '';
+
+            meals.forEach((mealType, mealIndex) => {
+                // Заголовок приема пищи
+                html += `
+                    <tr class="meal-row">
+                        <td>${mealNames[mealIndex]}</td>
+                        <td colspan="7">${mealIndex === 0 ? 'Утренний прием пищи' : mealIndex === 1 ? 'Основной прием пищи' : 'Вечерний прием пищи'}</td>
+                    </tr>
+                    <tr>
+                        <td class="meal-row">Блюдо</td>`;
+
+                // Ячейки с блюдами для каждого дня
+                days.forEach((day, dayIndex) => {
+                    const dish = menuData[mealType][dayIndex];
+                    const cellClass = dish && dish.homemade ? 'homemade-dish' : 'ready-made-dish';
+                    html += `
+                        <td onclick="editCell(${dayIndex}, '${mealType}')" class="meal-cell ${cellClass}" data-day="${dayIndex}" data-meal="${mealType}">
+                            ${dish ? renderDishCell(dish, dayIndex, mealType) : '<div class="dish-name">Добавить блюдо</div>'}
+                        </td>`;
+                });
+
+                html += '</tr>';
+            });
+
+            // Итоговые калории
+            html += `
+                <tr class="day-total">
+                    <td>ИТОГО ЗА ДЕНЬ</td>`;
+
+            days.forEach((day, dayIndex) => {
+                const totalSonya = meals.reduce((sum, mealType) => {
+                    const dish = menuData[mealType][dayIndex];
+                    return sum + (dish ? dish.caloriesSonya : 0);
+                }, 0);
+
+                const totalVanya = meals.reduce((sum, mealType) => {
+                    const dish = menuData[mealType][dayIndex];
+                    return sum + (dish ? dish.caloriesVanya : 0);
+                }, 0);
+
+                html += `
+                    <td>
+                        <div class="total-line"><span class="person-tag">С</span><span>${totalSonya} ккал</span></div>
+                        <div class="total-line"><span class="person-tag">В</span><span>${totalVanya} ккал</span></div>
+                    </td>`;
+            });
+
+            html += '</tr>';
+            tableBody.innerHTML = html;
+        }
+
+        function renderDishCell(dish, dayIndex, mealType) {
+            if (!dish || !dish.name) return '<div class="dish-name">Добавить блюдо</div>';
+
+            const homemadeIcon = dish.homemade ? '<span class="homemade-icon">👩‍🍳</span>' : '';
+            const cookingTime = dish.homemade && dish.cookingTime ? `<div class="cooking-time">⏱️ ${dish.cookingTime}</div>` : '';
+            const recipeBtn = dish.homemade && dish.recipe ? `<div class=\"recipe-btn\" onclick=\"onRecipeBtnClick(event, ${dayIndex}, '${mealType}')\">📝 Рецепт</div>` : '';
+
+            const sonyaLine = `
+                <div class="person-line sonya">
+                    <span class="person-tag">С</span>
+                    ${dish.caloriesSonya ? `<span class=\"calories sonya\">${dish.caloriesSonya} ккал</span>` : ''}
+                    ${dish.macrosSonya ? `<span class=\"macros sonya\">${dish.macrosSonya}</span>` : ''}
+                    ${dish.portionSonya ? `<span class=\"portion-info sonya\">${dish.portionSonya}</span>` : ''}
+                </div>`;
+
+            const vanyaLine = `
+                <div class="person-line vanya">
+                    <span class="person-tag">В</span>
+                    ${dish.caloriesVanya ? `<span class=\"calories vanya\">${dish.caloriesVanya} ккал</span>` : ''}
+                    ${dish.macrosVanya ? `<span class=\"macros vanya\">${dish.macrosVanya}</span>` : ''}
+                    ${dish.portionVanya ? `<span class=\"portion-info vanya\">${dish.portionVanya}</span>` : ''}
+                </div>`;
+
+            return `
+                <div class="dish-name">${dish.name} ${homemadeIcon}</div>
+                ${dish.homemade && dish.ingredients ? `<div class="ingredients">${dish.ingredients}</div>` : ''}
+                ${cookingTime}
+                ${recipeBtn}
+                ${!dish.homemade && dish.buyList ? `<div class="buy-list">Купить: ${dish.buyList} ${dish.freeze ? '<span class="freeze-icon">❄️</span>' : ''}</div>` : ''}
+                <div class="person-lines">
+                    ${sonyaLine}
+                    ${vanyaLine}
+                </div>
+            `;
+        }
+
+        function editCell(dayIndex, mealType) {
+            currentEditDay = dayIndex;
+            currentEditMeal = mealType;
+
+            // Удалить предыдущее выделение
+            document.querySelectorAll('.editable-cell').forEach(cell => {
+                cell.classList.remove('editable-cell');
+            });
+
+            // Выделить текущую ячейку
+            const cell = document.querySelector(`[data-day="${dayIndex}"][data-meal="${mealType}"]`);
+            cell.classList.add('editable-cell');
+
+            // Заполнить форму текущими данными
+            const dish = menuData[mealType][dayIndex] || {};
+
+            document.getElementById('dishName').value = dish.name || '';
+            document.getElementById('ingredients').value = dish.ingredients || '';
+            document.getElementById('caloriesSonya').value = dish.caloriesSonya || '';
+            document.getElementById('caloriesVanya').value = dish.caloriesVanya || '';
+            document.getElementById('macrosSonya').value = dish.macrosSonya || '';
+            document.getElementById('macrosVanya').value = dish.macrosVanya || '';
+            document.getElementById('portionSonya').value = dish.portionSonya || '';
+            document.getElementById('portionVanya').value = dish.portionVanya || '';
+            document.getElementById('buyList').value = dish.buyList || '';
+            document.getElementById('freezeNeeded').checked = dish.freeze || false;
+            document.getElementById('homemadeCheck').checked = !!dish.homemade;
+            document.getElementById('cookingTime').value = dish.cookingTime || '';
+            document.getElementById('recipe').value = dish.recipe || '';
+
+            document.getElementById('editForm').style.display = 'block';
+            document.getElementById('editForm').scrollIntoView({ behavior: 'smooth' });
+            toggleHomemadeFields();
+            updateSaveButtonState();
+        }
+
+        function saveMeal() {
+            if (currentEditDay === null || currentEditMeal === null) {
+                alert('Ошибка: не выбрано блюдо для редактирования');
+                return;
+            }
+
+            const dishData = {
+                name: document.getElementById('dishName').value,
+                ingredients: document.getElementById('ingredients').value,
+                caloriesSonya: parseInt(document.getElementById('caloriesSonya').value) || 0,
+                caloriesVanya: parseInt(document.getElementById('caloriesVanya').value) || 0,
+                macrosSonya: document.getElementById('macrosSonya').value,
+                macrosVanya: document.getElementById('macrosVanya').value,
+                portionSonya: document.getElementById('portionSonya').value,
+                portionVanya: document.getElementById('portionVanya').value,
+                buyList: document.getElementById('buyList').value,
+                freeze: document.getElementById('freezeNeeded').checked,
+                homemade: document.getElementById('homemadeCheck').checked,
+                cookingTime: document.getElementById('cookingTime').value,
+                recipe: document.getElementById('recipe').value
+            };
+
+            // Обновить данные
+            menuData[currentEditMeal][currentEditDay] = dishData;
+
+            // Перерендерить таблицу и обновить список покупок
+            renderTable();
+            generateShoppingList();
+
+            // Сохранить в localStorage
+            saveToLocalStorage();
+
+            cancelEdit();
+            alert('Блюдо сохранено!');
+        }
+
+        function cancelEdit() {
+            document.getElementById('editForm').style.display = 'none';
+            document.querySelectorAll('.editable-cell').forEach(cell => {
+                cell.classList.remove('editable-cell');
+            });
+            currentEditDay = null;
+            currentEditMeal = null;
+
+            // Очистить форму
+            const inputs = document.querySelectorAll('#editForm input, #editForm textarea');
+            inputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+            });
+        }
+
+        function generateShoppingList() {
+            const shoppingList = document.getElementById('shoppingList');
+            const items = new Set();
+
+            // Собрать все продукты
+            meals.forEach(mealType => {
+                menuData[mealType].forEach((dish, dayIndex) => {
+                    if (dish && dish.buyList && dish.buyList.trim()) {
+                        const dayName = days[dayIndex];
+                        const freezeIcon = dish.freeze ? ' ❄️' : '';
+                        items.add(`${dish.buyList}${freezeIcon} (${dayName})`);
+                    }
+                });
+            });
+
+            // Отобразить список
+            if (items.size === 0) {
+                shoppingList.innerHTML = '<div class="shopping-item">Список покупок пуст</div>';
+            } else {
+                shoppingList.innerHTML = Array.from(items).map((item, idx) => {
+                    const id = `item_${idx}`;
+                    return `
+                    <div class="shopping-item">
+                        <input type="checkbox" id="${id}">
+                        <label for="${id}">${item}</label>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function shoppingSelectAll() {
+            document.querySelectorAll('#shoppingList input[type="checkbox"]').forEach(cb => cb.checked = true);
+        }
+
+        function shoppingClearChecked() {
+            document.querySelectorAll('#shoppingList input[type="checkbox"]').forEach(cb => {
+                if (cb.checked) {
+                    const item = cb.closest('.shopping-item');
+                    if (item) item.remove();
+                }
+            });
+        }
+
+        async function shoppingCopyToClipboard() {
+            const items = Array.from(document.querySelectorAll('#shoppingList label')).map(l => l.textContent.trim());
+            const text = items.join('\n');
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+                }
+                alert('Список покупок скопирован в буфер обмена');
+            } catch (e) {
+                alert('Не удалось скопировать: ' + e.message);
+            }
+        }
+
+        function toggleHomemadeFields() {
+            const isHomemade = document.getElementById('homemadeCheck').checked;
+            const homemadeFields = document.getElementById('homemadeFields');
+            const readyMadeFields = document.getElementById('readyMadeFields');
+            if (isHomemade) {
+                homemadeFields.style.display = 'block';
+                readyMadeFields.style.display = 'none';
+            } else {
+                homemadeFields.style.display = 'none';
+                readyMadeFields.style.display = 'block';
+            }
+        }
+
+        function onRecipeBtnClick(evt, dayIndex, mealType) {
+            if (evt && evt.stopPropagation) evt.stopPropagation();
+            showRecipe(dayIndex, mealType);
+        }
+
+        function showRecipe(dayIndex, mealType) {
+            const dish = (menuData[mealType] && menuData[mealType][dayIndex]) || null;
+            if (!dish || !dish.recipe) return;
+
+            const modal = document.createElement('div');
+            modal.className = 'recipe-modal';
+            modal.innerHTML = `
+                <div class="recipe-content">
+                    <button class="recipe-close" aria-label="Закрыть" onclick="closeRecipe(this)">×</button>
+                    <h3>${dish.name || 'Рецепт'}</h3>
+                    ${dish.ingredients ? `<p><strong>Ингредиенты:</strong> ${dish.ingredients}</p>` : ''}
+                    ${dish.cookingTime ? `<p><strong>Время готовки:</strong> ${dish.cookingTime}</p>` : ''}
+                    <div style="white-space: pre-wrap; margin-top: 10px;">${dish.recipe}</div>
+                </div>`;
+            document.body.appendChild(modal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            });
+        }
+
+        function closeRecipe(buttonEl) {
+            const modal = buttonEl.closest('.recipe-modal');
+            if (modal) {
+                document.body.removeChild(modal);
+            }
+        }
+
+        function exportToCSV() {
+            let csv = 'День,Прием пищи,Блюдо,Ингредиенты,Калории Соня,Калории Ваня,БЖУ Соня,БЖУ Ваня,Порция Соня,Порция Ваня,Купить,Заморозка\n';
+
+            days.forEach((day, dayIndex) => {
+                meals.forEach((mealType, mealIndex) => {
+                    const dish = menuData[mealType][dayIndex];
+                    if (dish && dish.name) {
+                        csv += [
+                            day,
+                            mealNames[mealIndex],
+                            `"${dish.name}"`,
+                            `"${dish.ingredients || ''}"`,
+                            dish.caloriesSonya || 0,
+                            dish.caloriesVanya || 0,
+                            `"${dish.macrosSonya || ''}"`,
+                            `"${dish.macrosVanya || ''}"`,
+                            `"${dish.portionSonya || ''}"`,
+                            `"${dish.portionVanya || ''}"`,
+                            `"${dish.buyList || ''}"`,
+                            dish.freeze ? 'Да' : 'Нет'
+                        ].join(',') + '\n';
+                    }
+                });
+            });
+
+            downloadFile(csv, 'menu.csv', 'text/csv');
+        }
+
+        function exportToJSON() {
+            const jsonData = {
+                menu: menuData,
+                exportDate: new Date().toISOString(),
+                version: '1.0'
+            };
+
+            downloadFile(JSON.stringify(jsonData, null, 2), 'menu.json', 'application/json');
+        }
+
+        function downloadFile(content, filename, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        function printMenu() {
+            window.print();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('weeklyMenu', JSON.stringify(menuData));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('weeklyMenu');
+            if (saved) {
+                try {
+                    menuData = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Ошибка загрузки данных из localStorage:', e);
+                }
+            }
+        }
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function () {
+            loadFromLocalStorage();
+            renderTable();
+            generateShoppingList();
+            // Персоны показываются одновременно, выбор не требуется
+            // Validation for save button
+            const dishNameInput = document.getElementById('dishName');
+            dishNameInput.addEventListener('input', updateSaveButtonState);
+        });
+
+        // Автосохранение при закрытии страницы
+        window.addEventListener('beforeunload', function () {
+            saveToLocalStorage();
+        });
+
+        function updateSaveButtonState() {
+            const saveBtn = document.getElementById('saveBtn');
+            if (!saveBtn) return;
+            const hasName = (document.getElementById('dishName').value || '').trim().length > 0;
+            saveBtn.disabled = !hasName;
+        }
+    </script>
+</body>
+
+</html>
